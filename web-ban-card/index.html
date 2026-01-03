@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Shop & Game - Admin Video & Hình ảnh</title>
+<style>
+body{margin:0;font-family:Arial;background:linear-gradient(135deg,#1d2671,#c33764);color:white;}
+.container{width:95%;max-width:1000px;margin:20px auto;background:rgba(0,0,0,0.5);padding:20px;border-radius:12px;position:relative;}
+.topLeft{position:absolute;top:10px;left:10px;}
+.topRight{position:absolute;top:10px;right:10px;}
+.menuBtn{background:#111;color:white;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;font-weight:bold;}
+.menuContent{display:none;position:absolute;top:35px;left:0;background:#222;padding:10px;border-radius:8px;z-index:100;}
+.menuContent button{display:block;margin:5px 0;width:150px;}
+.flex{display:flex;gap:15px;margin-top:50px;}
+.leftBox{flex:2;}
+.rightBox{flex:1;}
+.box{background:#111;padding:12px;border-radius:10px;margin-bottom:10px;}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+.rankItem{display:flex;justify-content:space-between;background:#222;padding:6px;border-radius:6px;margin-bottom:6px;}
+.me{background:#00c6ff;color:black;font-weight:bold;}
+.cardBox,.adminBox{background:#000;padding:15px;border-radius:10px;margin-top:10px;}
+.inputField{width:100%;padding:8px;margin:6px 0;border-radius:6px;border:none;}
+.error{color:red;}
+.section{display:none;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN / REGISTER -->
+<div id="loginPage" class="container">
+<div class="box">
+<h2>Đăng nhập</h2>
+<input type="text" id="loginUser" class="inputField" placeholder="Tên đăng nhập">
+<input type="password" id="loginPass" class="inputField" placeholder="Mật khẩu">
+<button onclick="dangNhap()">Đăng nhập</button>
+<p class="error" id="loginErr"></p>
+<hr>
+<h2>Đăng ký</h2>
+<input type="text" id="regUser" class="inputField" placeholder="Tên đăng ký">
+<input type="password" id="regPass" class="inputField" placeholder="Mật khẩu">
+<button onclick="dangKy()">Đăng ký</button>
+<p class="error" id="regErr"></p>
+</div>
+</div>
+
+<!-- SHOP PAGE -->
+<div id="shopPage" class="container" style="display:none">
+
+<!-- 3 chấm góc trái -->
+<div class="topLeft">
+<button class="menuBtn" onclick="toggleMenu()">⋮</button>
+<div id="menuContent" class="menuContent">
+  <button onclick="showSection('shopSection')">🎁 Đổi điểm</button>
+  <button onclick="showSection('taskSection')">📜 Nhiệm vụ</button>
+  <button onclick="showSection('sellSection')">🛒 Bán đồ</button>
+  <button onclick="showAdmin()">⚙ Admin Panel</button>
+</div>
+</div>
+
+<!-- Bảng xếp hạng góc phải -->
+<div class="topRight">
+<div class="box" style="padding:6px 10px;">
+<h4>🏆 Bảng xếp hạng</h4>
+<div id="rankList"></div>
+</div>
+</div>
+
+<!-- Thông tin người dùng -->
+<div style="position:absolute;top:10px;left:200px;">
+👤 <span id="user"></span> | VIP: <span id="vipLevel"></span> | 💰 <span id="point"></span> điểm
+<button onclick="dangXuat()">🚪 Đăng xuất</button>
+</div>
+
+<div class="flex">
+<div class="leftBox">
+
+<!-- Shop đổi điểm -->
+<div id="shopSection" class="box section">
+<h3>🎁 Đổi điểm</h3>
+<div class="grid">
+    <button onclick="moDoiDiem(10)">10</button>
+    <button onclick="moDoiDiem(20)">20</button>
+    <button onclick="moDoiDiem(30)">30</button>
+    <button onclick="moDoiDiem(40)">40</button>
+    <button onclick="moDoiDiem(50)">50</button>
+</div>
+</div>
+
+<div id="chonCard" class="cardBox section" style="display:none">
+<h3>Chọn card</h3>
+<button onclick="doiCard('Garena')">Garena</button>
+<button onclick="doiCard('Zing')">Zing</button>
+<button onclick="doiCard('Viettel')">Viettel</button>
+<button onclick="doiCard('Mobifone')">Mobifone</button>
+</div>
+
+<div id="hienCard" class="cardBox section" style="display:none">
+<h3>🎫 Thẻ của bạn</h3>
+<p>Loại: <b id="tenCard"></b></p>
+<p>Mệnh giá: <b id="giaCard"></b></p>
+<p>Mã: <b id="maCard"></b></p>
+<button onclick="dongCard()">Đóng</button>
+</div>
+
+<!-- Nhiệm vụ -->
+<div id="taskSection" class="box section">
+<h3>📜 Nhiệm vụ</h3>
+<div id="taskList"></div>
+</div>
+
+<!-- Bán đồ -->
+<div id="sellSection" class="box section">
+<h3>🛒 Bán đồ trong game</h3>
+<div id="sellItems"></div>
+<input type="text" id="itemName" class="inputField" placeholder="Tên đồ">
+<input type="number" id="itemPrice" class="inputField" placeholder="Giá điểm">
+<button onclick="postItem()">Đăng bán</button>
+<p id="vipErr" class="error"></p>
+</div>
+
+<!-- Admin Panel -->
+<div id="adminContainer" class="adminBox section"></div>
+
+</div>
+<div class="rightBox"></div>
+</div>
+</div>
+
+<script>
+/* ===== INIT ===== */
+let users;
+try { users=JSON.parse(localStorage.getItem("users")); if(!users||typeof users!=="object") users={}; }
+catch(e){ users={}; }
+if(!users.admin) users.admin={pass:"admin123", point:99999, vip:5};
+localStorage.setItem("users",JSON.stringify(users));
+
+let currentUser=localStorage.getItem("currentUser");
+if(currentUser&&!users[currentUser]) currentUser=null;
+
+let shopItems=JSON.parse(localStorage.getItem("shopItems"))||[];
+let diemDangDoi=0;
+let tasks=[
+    {title:"Hoàn thành tutorial", point:10},
+    {title:"Chơi 3 trận", point:20},
+    {title:"Đăng 1 item", point:15}
+];
+
+/* ===== MENU 3 CHẤM ===== */
+function toggleMenu(){ let m=document.getElementById("menuContent"); m.style.display=(m.style.display==="block"?"none":"block"); }
+function showSection(id){
+    document.querySelectorAll(".section").forEach(s=>s.style.display="none");
+    let el=document.getElementById(id);
+    if(el) el.style.display="block";
+    document.getElementById("menuContent").style.display="none";
+}
+function showAdmin(){ 
+    if(currentUser==="admin") createAdminPanel(); 
+    showSection('adminContainer'); 
+}
+
+/* ===== LOGIN / REGISTER ===== */
+function dangNhap(){
+    loginErr.innerText="";
+    let u=loginUser.value.trim();
+    let p=loginPass.value;
+    if(!u||!p){ loginErr.innerText="Nhập đầy đủ tên và mật khẩu!"; return; }
+    if(!users[u]){ loginErr.innerText="Người dùng không tồn tại!"; return; }
+    if(users[u].pass!==p){ loginErr.innerText="Sai mật khẩu!"; return; }
+    currentUser=u;
+    localStorage.setItem("currentUser",currentUser);
+    localStorage.setItem("users",JSON.stringify(users));
+    showShop();
+}
+function dangKy(){
+    regErr.innerText="";
+    let u=regUser.value.trim();
+    let p=regPass.value;
+    if(!u||!p){ regErr.innerText="Nhập đầy đủ tên và mật khẩu!"; return; }
+    if(users[u]){ regErr.innerText="Người dùng đã tồn tại!"; return; }
+    users[u]={pass:p, point:100, vip:0};
+    currentUser=u;
+    localStorage.setItem("users",JSON.stringify(users));
+    localStorage.setItem("currentUser",currentUser);
+    showShop();
+}
+
+/* ===== SHOW SHOP ===== */
+function showShop(){
+    loginPage.style.display="none";
+    shopPage.style.display="block";
+    if(currentUser==="admin") createAdminPanel();
+    loadAll();
+    loadTasks();
+    loadSellItems();
+}
+
+/* ===== LOGOUT ===== */
+function dangXuat(){
+    localStorage.removeItem("currentUser");
+    currentUser=null;
+    shopPage.style.display="none";
+    loginPage.style.display="block";
+}
+
+/* ===== LOAD USER ===== */
+function loadAll(){
+    user.innerText=currentUser;
+    point.innerText=users[currentUser].point;
+    vipLevel.innerText=users[currentUser].vip||0;
+    loadRank();
+    showSection('shopSection');
+}
+
+/* ===== RANK ===== */
+function loadRank(){
+    let arr=Object.entries(users).filter(u=>u[0]!=="admin").sort((a,b)=>b[1].point-a[1].point);
+    rankList.innerHTML="";
+    arr.forEach((u,i)=>{
+        let div=document.createElement("div");
+        div.className="rankItem"+(u[0]===currentUser?" me":"");
+        div.innerHTML=`<span>#${i+1} ${u[0]}</span><span>${u[1].point}</span>`;
+        rankList.appendChild(div);
+    });
+}
+
+/* ===== ĐỔI ĐIỂM ===== */
+function moDoiDiem(d){ if(users[currentUser].point<d) return alert("Không đủ điểm"); diemDangDoi=d; chonCard.style.display="block";}
+function doiCard(loai){ users[currentUser].point-=diemDangDoi; localStorage.setItem("users",JSON.stringify(users)); tenCard.innerText=loai; giaCard.innerText=diemDangDoi; maCard.innerText=Math.random().toString(36).substring(2,12).toUpperCase(); chonCard.style.display="none"; hienCard.style.display="block"; loadAll();}
+function dongCard(){ hienCard.style.display="none";}
+
+/* ===== TASK ===== */
+function loadTasks(){ taskList.innerHTML=""; tasks.forEach(t=>{ let div=document.createElement("div"); div.innerText=`${t.title} (+${t.point} điểm)`; taskList.appendChild(div); });}
+
+/* ===== SELL ITEMS ===== */
+function loadSellItems(){ sellItems.innerHTML=""; shopItems.forEach(i=>{ let div=document.createElement("div"); div.innerText=`${i.name} | Giá: ${i.price} | Bán bởi: ${i.seller}`; sellItems.appendChild(div); });}
+function postItem(){ let vip=users[currentUser].vip||0; if(vip<3){ vipErr.innerText="Chỉ VIP 3+ mới được đăng đồ!"; return;} let name=itemName.value.trim(); let price=parseInt(itemPrice.value); if(!name||isNaN(price)){ vipErr.innerText="Nhập đầy đủ tên và giá!"; return;} shopItems.push({seller:currentUser,name:name,price:price}); localStorage.setItem("shopItems",JSON.stringify(shopItems)); itemName.value=""; itemPrice.value=""; vipErr.innerText=""; loadSellItems();}
+
+/* ===== ADMIN PANEL ===== */
+function createAdminPanel(){
+    const adminDiv=document.getElementById("adminContainer");
+    if(currentUser!=="admin") return;
+    adminDiv.innerHTML=`
+        <h3>⚙ Admin Panel</h3>
+        <p>Chọn user:</p>
+        <select id="selectUser"></select>
+        <p>Điểm:</p>
+        <input type="number" id="adminPoint" class="inputField" placeholder="Số điểm (+/-)">
+        <button onclick="updatePoint()">Cập nhật điểm</button>
+        <p>VIP level:</p>
+        <input type="number" id="adminVIP" class="inputField" placeholder="Cấp VIP">
+        <button onclick="updateVIP()">Cập nhật VIP</button>
+        <hr>
+        <h4>➕ Thêm nhiệm vụ (chỉ admin)</h4>
+        <input type="text" id="adminNewTaskTitle" class="inputField" placeholder="Tên nhiệm vụ">
+        <input type="number" id="adminNewTaskPoint" class="inputField" placeholder="Điểm thưởng">
+        <button onclick="addAdminTask()">Thêm nhiệm vụ</button>
+        <hr>
+        <h4>🎬 Thêm Video (Admin)</h4>
+        <input type="text" id="adminVideoURL" class="inputField" placeholder="Link video mp4">
+        <button onclick="addAdminVideo()">Thêm Video</button>
+        <div id="videoAdminContainer"></div>
+        <hr>
+        <h4>🖼 Thêm Ảnh (Admin)</h4>
+        <input type="text" id="adminImgURL" class="inputField" placeholder="Link ảnh">
+        <button onclick="addAdminImage()">Thêm Ảnh</button>
+        <div id="imgAdminContainer"></div>
+    `;
+    loadAdminUsers();
+}
+function loadAdminUsers(){ const select=document.getElementById("selectUser"); select.innerHTML=""; Object.keys(users).forEach(u=>{ if(u!=="admin"){ let opt=document.createElement("option"); opt.value=u; opt.innerText=u; select.appendChild(opt); } }); }
+function updatePoint(){ let u=document.getElementById("selectUser").value; let p=parseInt(document.getElementById("adminPoint").value); if(isNaN(p)) return alert("Nhập số hợp lệ!"); users[u].point+=p; if(users[u].point<0) users[u].point=0; localStorage.setItem("users",JSON.stringify(users)); document.getElementById("adminPoint").value=""; loadAll(); alert("Cập nhật điểm thành công!"); }
+function updateVIP(){ let u=document.getElementById("selectUser").value; let v=parseInt(document.getElementById("adminVIP").value); if(isNaN(v)||v<0) return alert("VIP phải >=0"); users[u].vip=v; localStorage.setItem("users",JSON.stringify(users)); document.getElementById("adminVIP").value=""; loadAll(); alert("Cập nhật VIP thành công!"); }
+function addAdminTask(){ let title=document.getElementById("adminNewTaskTitle").value.trim(); let point=parseInt(document.getElementById("adminNewTaskPoint").value); if(!title||isNaN(point)||point<=0){ alert("Nhập đầy đủ tên nhiệm vụ và điểm hợp lệ!"); return; } tasks.push({title:title,point:point}); document.getElementById("adminNewTaskTitle").value=""; document.getElementById("adminNewTaskPoint").value=""; loadTasks(); alert("Thêm nhiệm vụ thành công!"); }
+
+/* ===== ADMIN VIDEO & IMG ===== */
+function addAdminVideo(){
+    let url=document.getElementById("adminVideoURL").value.trim();
+    if(!url){ alert("Nhập link video!"); return; }
+    const container=document.getElementById("videoAdminContainer");
+    const v=document.createElement("video");
+    v.src=url; v.controls=true; v.style.width="100%"; v.style.marginTop="10px";
+    container.appendChild(v);
+    document.getElementById("adminVideoURL").value="";
+}
+function addAdminImage(){
+    let url=document.getElementById("adminImgURL").value.trim();
+    if(!url){ alert("Nhập link ảnh!"); return; }
+    const container=document.getElementById("imgAdminContainer");
+    const img=document.createElement("img");
+    img.src=url; img.style.width="100%"; img.style.borderRadius="10px"; img.style.marginTop="10px";
+    container.appendChild(img);
+    document.getElementById("adminImgURL").value="";
+}
+
+/* ===== AUTO LOGIN CHECK ===== */
+if(currentUser && users[currentUser]) showShop();
+</script>
+
+</body>
+</html>
